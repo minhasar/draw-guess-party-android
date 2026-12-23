@@ -1,0 +1,144 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>NoPop Draw &amp; Guess Party</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#4c1d95;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff;touch-action:none;user-select:none}
+#wrap{position:fixed;inset:0}canvas{position:absolute;inset:0;width:100%;height:100%;display:block;background:#fffdf5}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;text-align:center;background:linear-gradient(180deg,rgba(76,29,149,.35),rgba(46,16,101,.88));overflow-y:auto;z-index:6}
+.hidden{display:none!important}.badge{background:#ffcf3f;color:#3b0764;font-weight:900;letter-spacing:.12em;font-size:11px;padding:6px 12px;border-radius:999px}
+h1{font-size:clamp(32px,9vw,54px);margin:10px 0 2px;text-shadow:0 3px 0 rgba(0,0,0,.25)}.tag{font-weight:800;font-size:17px}.sub{opacity:.95;max-width:540px;line-height:1.45}
+.btn{background:#ffcf3f;color:#3b0764;border:0;border-radius:16px;padding:14px 22px;font-size:18px;font-weight:900;margin:6px;box-shadow:0 4px 0 #c98f12;cursor:pointer;min-height:52px}.btn2{background:#fff;color:#5b21b6;box-shadow:0 4px 0 #c4b5fd}
+.btn.sel{outline:4px solid #fff}.choice{display:block;width:min(420px,90vw);margin:7px auto}
+#hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;right:8px;display:flex;justify-content:space-between;pointer-events:none;z-index:5}
+.pill{background:rgba(46,16,101,.72);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:800}#hud button{pointer-events:auto;background:rgba(46,16,101,.72);color:#fff;border:0;border-radius:999px;padding:8px 12px;font-weight:900;min-width:44px;min-height:44px}
+#tools{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);display:flex;justify-content:center;gap:6px;flex-wrap:wrap;z-index:5;padding:0 6px}
+.sw{width:40px;height:40px;border-radius:50%;border:3px solid rgba(0,0,0,.15);cursor:pointer}.sw.sel{border-color:#3b0764;transform:scale(1.15)}
+.tool{background:#ede9fe;color:#3b0764;border:0;border-radius:999px;padding:10px 14px;font-weight:900;min-height:44px;cursor:pointer}.tool.sel{background:#ffcf3f}
+#promptBar{position:absolute;top:60px;left:8px;right:8px;text-align:center;z-index:5;pointer-events:none}
+#promptBar span{background:rgba(46,16,101,.78);border-radius:999px;padding:7px 14px;font-weight:900}
+input{font-size:18px;padding:13px;border-radius:14px;border:0;width:min(380px,88vw);text-align:center;font-weight:700}
+.foot{font-size:12px;opacity:.88;margin-top:10px}.score{font-size:19px;font-weight:800;line-height:1.7}
+</style></head><body><div id="wrap"><canvas id="cv"></canvas>
+<div id="hud" class="hidden"><div><span class="pill" id="hudL"></span> <span class="pill" id="hudS"></span></div><div><button id="btnMute">🔊</button> <button id="btnMenu">☰</button></div></div>
+<div id="promptBar" class="hidden"><span id="promptText"></span></div>
+<div id="tools" class="hidden"></div>
+
+<div id="menu" class="panel"><div class="badge">NoPop · AD-FREE GAMES AND APPS</div><h1>🎨 Draw &amp; Guess Party</h1>
+<div class="tag">No ads. No popups. Just play.</div>
+<p class="sub">The pass-and-play party game! One player secretly draws the prompt, everyone else guesses. No accounts, no chat, no internet — just your family, one phone, and very questionable art.</p>
+<div><b>Players:</b> <span id="playerBtns"></span></div>
+<div><b>Rounds:</b> <span id="roundBtns"></span></div>
+<button class="btn" id="btnStart">▶ Start party</button>
+<div class="foot" id="bestLine"></div><div class="foot">NoPop by Maximozzilla · Works offline · New games and apps added daily</div></div>
+
+<div id="pass" class="panel hidden"><div class="badge">PASS THE PHONE</div><h1 id="passTitle">Player 1</h1>
+<p class="sub" id="passText"></p><button class="btn" id="btnReady">I'm ready 👀</button></div>
+
+<div id="reveal" class="panel hidden"><div class="badge">SECRET PROMPT</div><h1 id="revealWord">?</h1>
+<p class="sub" id="revealText">Draw this — no letters, no numbers! You have 60 seconds.</p>
+<button class="btn" id="btnDraw">✏️ Start drawing</button><button class="btn btn2" id="btnSkipWord">↻ New word (−0 pts)</button></div>
+
+<div id="guess" class="panel hidden"><div class="badge">GUESS TIME</div><h1 id="guessTitle">What is it?</h1>
+<p class="sub" id="guessText"></p><div id="choices"></div>
+<div><input id="typeGuess" placeholder="…or type your guess" autocomplete="off"><br><button class="btn btn2" id="btnType">Type guess ✓</button></div></div>
+
+<div id="roundEnd" class="panel hidden"><div class="badge">ROUND OVER</div><h1 id="roundTitle"></h1>
+<p class="sub" id="roundText"></p><div class="score" id="roundScores"></div>
+<button class="btn" id="btnNextRound">Next round ▶</button></div>
+
+<div id="over" class="panel hidden"><div class="badge">NoPop · AD-FREE GAMES AND APPS</div><h1 id="overTitle"></h1>
+<div class="tag" id="overStars"></div><div class="score" id="overScores"></div>
+<div><button class="btn" id="btnAgain">↻ Play again</button><button class="btn btn2" id="btnHome">☰ Menu</button></div></div>
+</div><script>
+'use strict';
+/*PURE*/
+const PROMPTS=[['Animals',['elephant','penguin','kangaroo','octopus','giraffe','turtle','butterfly','owl','frog','snail','peacock','crab']],
+['Food',['pizza','ice cream','banana','cupcake','popcorn','watermelon','burger','pancakes','carrot','cheese','lollipop','pineapple']],
+['Things',['bicycle','umbrella','rocket','guitar','camera','toothbrush','ladder','kite','snowman','lighthouse','hot air balloon','skateboard']],
+['Places & Nature',['volcano','rainbow','waterfall','desert island','snowy mountain','treehouse','beach','forest','cave','river','sunset','garden']],
+['Fun & Silly',['dancing robot','pirate treasure','magic wand','flying pig','superhero cape','birthday cake','roller coaster','sandcastle','snowball fight','bubble bath','jumping kangaroo','sleeping cat']],
+['Sports & Play',['football goal','basketball hoop','swimming pool','tennis racket','chess board','yo-yo','trampoline','fishing rod','bowling pins','hula hoop','seesaw','kite flying']]];
+const ALL=PROMPTS.flatMap(c=>c[1].map(w=>({cat:c[0],word:w})));
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function pickRound(seed,used){const r=rng(seed);let p;let guard=0;do{p=ALL[Math.floor(r()*ALL.length)];guard++}while(used.includes(p.word)&&guard<200);
+ const sameCat=ALL.filter(x=>x.cat===p.cat&&x.word!==p.word);const others=ALL.filter(x=>x.cat!==p.cat);
+ const opts=[p.word];while(opts.length<4){const pool=opts.length<3?sameCat:others;const c=pool[Math.floor(r()*pool.length)].word;if(!opts.includes(c))opts.push(c)}
+ for(let i=opts.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]]}
+ return{word:p.word,cat:p.cat,choices:opts};}
+function scoreGuess(correct,secondsLeft){return correct?100+Math.round(secondsLeft*2):0}
+function norm(s){return String(s||'').toLowerCase().trim().replace(/[^a-z ]/g,'').replace(/\s+/g,' ')}
+function isCorrect(guess,word){const g=norm(guess),w=norm(word);return g===w||g===w.replace(/s$/,'')||g+'s'===w}
+/*ENDPURE*/
+const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d');let W,H;
+function resize(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);redraw()}addEventListener('resize',resize);
+let save;try{save=JSON.parse(localStorage.getItem('drawguess')||'{}')}catch(e){save={}}save.muted=!!save.muted;save.best=save.best||0;
+function persist(){try{localStorage.setItem('drawguess',JSON.stringify(save))}catch(e){}}
+let AC=null;function beep(f,d=.1){if(save.muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+const PCOL=['🔴','🔵','🟢','🟡'];let players=3,totalRounds=6,scores=[],round=0,drawer=0,guesser=0,current=null,used=[],strokes=[],curStroke=null,color='#111827',brush=6,erase=false,drawing=false,timeLeft=60,timer=null,correctCount=0,seedBase=Date.now()%100000;
+function pname(i){return PCOL[i]+' Player '+(i+1)}
+function mkBtns(el,vals,get,set){el.innerHTML='';vals.forEach(v=>{const b=document.createElement('button');b.className='btn btn2'+(get()===v?' sel':'');b.textContent=v;b.onclick=()=>{set(v);refreshMenu()};el.appendChild(b)})}
+function refreshMenu(){mkBtns($('playerBtns'),[2,3,4],()=>players,v=>players=v);mkBtns($('roundBtns'),[4,6,9,12],()=>totalRounds,v=>totalRounds=v);
+ $('bestLine').textContent=save.best?('🏆 Best party score: '+save.best+' pts · '+ALL.length+' prompts in 6 categories'):(ALL.length+' prompts in 6 categories · 2–4 players, one phone');}
+function show(id){['menu','pass','reveal','guess','roundEnd','over'].forEach(x=>$(x).classList.toggle('hidden',x!==id));
+ const inGame=!id;$('hud').classList.toggle('hidden',!inGame&&id!=='guess');$('tools').classList.toggle('hidden',!drawing);$('promptBar').classList.toggle('hidden',!drawing);}
+function hud(){$('hudL').textContent='🎨 Round '+(round+1)+'/'+totalRounds;$('hudS').textContent=drawing?('⏱ '+Math.ceil(timeLeft)+'s · '+pname(drawer)+' drawing'):scores.map((s,i)=>PCOL[i]+s).join(' ');$('btnMute').textContent=save.muted?'🔇':'🔊'}
+function startParty(){scores=Array(players).fill(0);round=0;drawer=0;used=[];nextRound()}
+function nextRound(){$('btnReady').onclick=()=>{$('revealWord').textContent=current.word;$('revealText').textContent='Category: '+current.cat+'. Draw it — no letters, no numbers! You have 60 seconds.';show('reveal')};current=pickRound(seedBase+round*131+used.length*17,used);used.push(current.word);correctCount=0;strokes=[];
+ $('passTitle').textContent=pname(drawer)+', you draw!';$('passText').textContent='Pass the phone to '+pname(drawer)+'. Everyone else — no peeking! 🙈';show('pass');hud()}
+$('btnReady').onclick=()=>{$('revealWord').textContent=current.word;$('revealText').textContent='Category: '+current.cat+'. Draw it — no letters, no numbers! You have 60 seconds.';show('reveal')};
+$('btnSkipWord').onclick=()=>{current=pickRound(seedBase+Math.floor(Math.random()*99999),used);used.push(current.word);$('revealWord').textContent=current.word;$('revealText').textContent='Category: '+current.cat+'. Draw it — no letters, no numbers! You have 60 seconds.'};
+$('btnDraw').onclick=()=>{drawing=true;timeLeft=60;strokes=[];show(null);$('promptText').textContent='Draw: '+current.word+'  ·  ⏱ 60';buildTools();redraw();hud();
+ clearInterval(timer);timer=setInterval(()=>{timeLeft-=.25;$('promptText').textContent='Draw: '+current.word+'  ·  ⏱ '+Math.ceil(timeLeft);hud();if(timeLeft<=5&&timeLeft>0)beep(700,.05);if(timeLeft<=0)finishDrawing()},250);};
+function buildTools(){const t=$('tools');t.innerHTML='';
+ ['#111827','#ef4444','#f97316','#facc15','#22c55e','#3b82f6','#a855f7','#ec4899','#92400e'].forEach(c=>{const b=document.createElement('button');b.className='sw'+(c===color&&!erase?' sel':'');b.style.background=c;b.onclick=()=>{color=c;erase=false;buildTools()};t.appendChild(b)});
+ const mk=(label,fn,sel)=>{const b=document.createElement('button');b.className='tool'+(sel?' sel':'');b.textContent=label;b.onclick=fn;t.appendChild(b);return b};
+ mk('✏️ Thin',()=>{brush=4;buildTools()},brush===4);mk('🖌 Thick',()=>{brush=11;buildTools()},brush===11);
+ mk('🧽 Erase',()=>{erase=!erase;buildTools()},erase);
+ mk('↩ Undo',()=>{strokes.pop();redraw()});
+ mk('🗑 Clear',()=>{strokes=[];redraw()});
+ mk('✅ Done!',finishDrawing);}
+function redraw(){ctx.fillStyle='#fffdf5';ctx.fillRect(0,0,W,H);ctx.lineCap='round';ctx.lineJoin='round';
+ for(const s of strokes){ctx.strokeStyle=s.c;ctx.lineWidth=s.w;ctx.beginPath();s.pts.forEach((p,i)=>i?ctx.lineTo(p[0]*W,p[1]*H):ctx.moveTo(p[0]*W,p[1]*H));ctx.stroke()}}
+cv.addEventListener('pointerdown',e=>{if(!drawing)return;cv.setPointerCapture(e.pointerId);curStroke={c:erase?'#fffdf5':color,w:erase?26:brush,pts:[[e.clientX/W,e.clientY/H]]};strokes.push(curStroke);redraw()});
+cv.addEventListener('pointermove',e=>{if(!drawing||!curStroke)return;curStroke.pts.push([e.clientX/W,e.clientY/H]);redraw()});
+cv.addEventListener('pointerup',()=>curStroke=null);
+function finishDrawing(){if(!drawing)return;drawing=false;clearInterval(timer);beep(880,.15);
+ guesser=(drawer+1)%players;askGuesser();}
+function askGuesser(){show('guess');redraw();hud();
+ $('guessTitle').textContent=pname(guesser)+', what is it?';
+ $('guessText').textContent=pname(drawer)+' drew something ('+current.cat+'). Pick a guess — faster is worth more! The drawing is behind this panel: tap 👁 to peek.';
+ const c=$('choices');c.innerHTML='';
+ const peek=document.createElement('button');peek.className='btn btn2 choice';peek.textContent='👁 Peek at drawing';
+ peek.onclick=()=>{$('guess').style.opacity=$('guess').style.opacity==='0.08'?'1':'0.08'};c.appendChild(peek);
+ current.choices.forEach(ch=>{const b=document.createElement('button');b.className='btn btn2 choice';b.textContent=ch;b.onclick=()=>answer(ch);c.appendChild(b)});
+ $('typeGuess').value='';}
+$('btnType').onclick=()=>{if($('typeGuess').value.trim())answer($('typeGuess').value)};
+function answer(g){$('guess').style.opacity='1';const ok=isCorrect(g,current.word);
+ if(ok){const pts=scoreGuess(true,Math.max(0,timeLeft));scores[guesser]+=pts;scores[drawer]+=50;correctCount++;beep(1046,.2)}
+ else beep(220,.2);
+ // next guesser or round end
+ let next=(guesser+1)%players;let guard=0;
+ // each non-drawer guesses once: track via round guess count
+ answer.count=(answer.count||0)+1;
+ if(answer.count>=players-1){answer.count=0;endRound(ok)}
+ else{guesser=next===drawer?(next+1)%players:next;$('passTitle').textContent=pname(guesser)+', your guess!';
+  $('passText').textContent=(ok?'✅ Correct! +points for guesser and drawer.':'❌ Not that one!')+' Pass the phone to '+pname(guesser)+'.';
+  show('pass');$('btnReady').onclick=()=>askGuesser();hud()}}
+function endRound(lastOk){$('roundTitle').textContent=correctCount>0?'🎉 It was “'+current.word+'”!':'🤔 It was “'+current.word+'”';
+ $('roundText').textContent=correctCount+' of '+(players-1)+' guessers got it. '+(correctCount?('+50 pts to '+pname(drawer)+' per correct guess.'):'No points this round — trickier drawing next time!');
+ $('roundScores').innerHTML=scores.map((s,i)=>pname(i)+' — '+s+' pts').join('<br>');
+ round++;drawer=(drawer+1)%players;
+ $('btnNextRound').textContent=round>=totalRounds?'🏆 Final scores':'Next round ▶';
+ show('roundEnd');hud()}
+$('btnNextRound').onclick=()=>{if(round>=totalRounds)finishParty();else{$('btnReady').onclick=()=>{$('revealWord').textContent=current.word;$('revealText').textContent='Category: '+current.cat+'. Draw it — no letters, no numbers! You have 60 seconds.';show('reveal')};nextRound()}};
+function finishParty(){const best=Math.max(...scores);const winners=scores.map((s,i)=>s===best?pname(i):null).filter(Boolean);
+ save.best=Math.max(save.best,best);persist();
+ $('overTitle').textContent=winners.length>1?'🤝 Tie: '+winners.join(' & '):'🏆 '+winners[0]+' wins!';
+ $('overStars').textContent='★'.repeat(best>=600?3:best>=300?2:1)+'☆'.repeat(best>=600?0:best>=300?1:2);
+ $('overScores').innerHTML=scores.map((s,i)=>pname(i)+' — '+s+' pts').join('<br>')+'<br><small>Best party score: '+save.best+'</small>';
+ show('over');beep(1046,.3)}
+$('btnStart').onclick=startParty;$('btnAgain').onclick=startParty;
+$('btnHome').onclick=()=>{drawing=false;clearInterval(timer);show('menu');refreshMenu();redraw()};
+$('btnMenu').onclick=()=>{drawing=false;clearInterval(timer);show('menu');refreshMenu()};
+$('btnMute').onclick=()=>{save.muted=!save.muted;persist();hud()};
+resize();refreshMenu();show('menu');
+</script></body></html>
